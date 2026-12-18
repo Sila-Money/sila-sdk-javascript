@@ -4,6 +4,10 @@ on:
   push:
     branches: [ master ]
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -19,6 +23,11 @@ jobs:
         with:
           node-version: '22.x'
           registry-url: 'https://registry.npmjs.org'
+
+      # npm trusted publishing (OIDC) needs npm 11.5.1+; Node 22 ships npm 10.
+      # Pinned to 11 to avoid the npm 12 install-script defaults.
+      - name: Update npm
+        run: npm install -g npm@11
 
       - name: Install dependencies
         run: npm install
@@ -50,7 +59,6 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Authenticates with npm trusted publishing (OIDC), not an npm token.
       - name: Publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish
